@@ -21,6 +21,9 @@ const AUDITED_MODELS = new Set([
   'Campaign',
   'CampaignRecipient',
   'File',
+  'Post',
+  'Redirect',
+  'Notification',
 ]);
 
 async function hashPasswordField(data: unknown): Promise<void> {
@@ -86,3 +89,8 @@ export function applyBaseModelExtension(client: PrismaClient) {
 }
 
 export type ExtendedPrismaClient = ReturnType<typeof applyBaseModelExtension>;
+
+/** The client inside `db.$transaction(async (tx) => …)`. */
+export type ExtendedTransactionClient = Parameters<
+  Parameters<ExtendedPrismaClient['$transaction']>[0]
+>[0];

@@ -1,6 +1,6 @@
 import { BaseRepository } from '@common';
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '@prisma';
+import { ExtendedTransactionClient, PrismaService } from '@prisma';
 import { Prisma } from '@db';
 
 const POST_INCLUDE = { coverImage: { select: { uri: true } } } as const;
@@ -63,9 +63,13 @@ export class PostRepository extends BaseRepository {
     );
   }
 
+  /**
+   * Soft-deleted posts still hold their slug in the unique index, so they
+   * count as taken: read through `dbRaw`, which does not hide them.
+   */
   async slugExists(slug: string, locale: string, exceptId?: number) {
     const found = await this.execute(
-      this.delegate.findFirst({
+      this.prisma.dbRaw.post.findFirst({
         where: { slug, locale, ...(exceptId && { NOT: { id: exceptId } }) },
         select: { id: true },
       }),
@@ -73,9 +77,13 @@ export class PostRepository extends BaseRepository {
     return Boolean(found);
   }
 
-  async updateByUniqueId(uniqueId: string, data: Prisma.PostUpdateInput) {
+  async updateByUniqueId(
+    uniqueId: string,
+    data: Prisma.PostUpdateInput,
+    tx?: ExtendedTransactionClient,
+  ) {
     return this.execute(
-      this.delegate.update({
+      (tx?.post ?? this.delegate).update({
         where: { uniqueId },
         data,
         include: POST_INCLUDE,

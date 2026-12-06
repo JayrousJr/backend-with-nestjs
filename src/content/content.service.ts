@@ -6,6 +6,7 @@ import {
 import sanitizeHtml from 'sanitize-html';
 import { PaginationInput, RequestContext, offsetPaginate } from '@common';
 import { PrismaService } from '@prisma';
+import { Prisma } from '@db';
 import { PostRepository } from './post.repository';
 import { RedirectRepository } from '../seo/redirect.repository';
 import { CreatePostInput, UpdatePostInput } from './dto/post.types';
@@ -154,15 +155,13 @@ export class ContentService {
     let slug = existing.slug;
     if (input.slug && slugify(input.slug) !== existing.slug) {
       slug = await this.uniqueSlug(input.slug, locale, existing.id);
-      // Preserve the ranking of the old URL instead of leaving a dead link.
-      await this.redirects.upsert(`/blog/${existing.slug}`, `/blog/${slug}`);
     }
 
     const coverImageId = await this.coverImageId(input.coverImageUniqueId);
     const becomingPublished =
       input.status === 'PUBLISHED' && existing.status !== 'PUBLISHED';
 
-    const post = await this.posts.updateByUniqueId(input.uniqueId, {
+    const data: Prisma.PostUpdateInput = {
       ...(input.title && { title: input.title }),
       slug,
       locale,
@@ -183,6 +182,23 @@ export class ContentService {
       ...(input.publishedAt && { publishedAt: input.publishedAt }),
       ...(becomingPublished &&
         !input.publishedAt && { publishedAt: new Date() }),
+    };
+
+    if (slug === existing.slug) {
+      return this.toEntity(
+        await this.posts.updateByUniqueId(input.uniqueId, data),
+      );
+    }
+    // The post and the redirect off its old URL move together, so a failure
+    // can never leave a dead link or a redirect to a URL that does not exist.
+    const post = await this.prisma.db.$transaction(async (tx) => {
+      const updated = await this.posts.updateByUniqueId(
+        input.uniqueId,
+        data,
+        tx,
+      );
+      await this.redirects.moved(tx, `/blog/${existing.slug}`, `/blog/${slug}`);
+      return updated;
     });
     return this.toEntity(post);
   }
