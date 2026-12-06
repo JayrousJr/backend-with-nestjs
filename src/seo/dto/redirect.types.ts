@@ -9,11 +9,11 @@ export class CreateRedirectInput {
   @IsString({ message: i18nValidationMessage('validation.isString') })
   @Matches(/^\//, { message: i18nValidationMessage('validation.isPath') })
   @Field(() => String, { description: 'Source path, e.g. /blog/old-slug' })
-  fromPath?: string;
+  fromPath!: string;
 
   @IsString({ message: i18nValidationMessage('validation.isString') })
   @Field(() => String)
-  toPath?: string;
+  toPath!: string;
 
   @IsOptional()
   @IsInt({ message: i18nValidationMessage('validation.isInt') })
