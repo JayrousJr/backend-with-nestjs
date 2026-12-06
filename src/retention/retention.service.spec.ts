@@ -16,6 +16,9 @@ describe('RetentionService', () => {
     newsletterSubscriber: { deleteMany },
     permission: { deleteMany },
     role: { deleteMany },
+    notification: { deleteMany },
+    post: { deleteMany },
+    redirect: { deleteMany },
     pageView: { deleteMany },
   };
   const storage = { purgeSoftDeletedBefore: jest.fn().mockResolvedValue(0) };
@@ -39,9 +42,9 @@ describe('RetentionService', () => {
 
   it('purges soft-deleted rows on every audited model, delegating files to storage', async () => {
     await service.purgeSoftDeleted();
-    // 7 bulk models (user, campaign, recipient, subscriber, session,
-    // permission, role) + files via the storage driver.
-    expect(deleteMany).toHaveBeenCalledTimes(7);
+    // 10 bulk models (user, campaign, recipient, subscriber, session,
+    // notification, post, redirect, permission, role) + files via storage.
+    expect(deleteMany).toHaveBeenCalledTimes(10);
     expect(storage.purgeSoftDeletedBefore).toHaveBeenCalledTimes(1);
   });
 

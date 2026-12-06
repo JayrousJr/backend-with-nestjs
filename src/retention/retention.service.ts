@@ -68,6 +68,9 @@ export class RetentionService {
         where: deleted,
       }),
       sessions: await db.session.deleteMany({ where: deleted }),
+      notifications: await db.notification.deleteMany({ where: deleted }),
+      posts: await db.post.deleteMany({ where: deleted }),
+      redirects: await db.redirect.deleteMany({ where: deleted }),
       permissions: await db.permission.deleteMany({ where: deleted }),
       // User.role is a Restrict FK — a soft-deleted role still assigned to
       // users can't be purged until those users are gone or reassigned.
