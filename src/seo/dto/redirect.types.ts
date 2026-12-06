@@ -1,8 +1,18 @@
 import { Field, InputType, Int, ObjectType } from '@nestjs/graphql';
-import { IsInt, IsOptional, IsString, Matches } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+} from 'class-validator';
 import { MutationResponse, QueryListResponse } from '@common';
 import { i18nValidationMessage } from 'nestjs-i18n';
 import { RedirectEntity } from '../entities/redirect.entity';
+
+/** Status codes browsers and crawlers treat as a redirect. */
+export const REDIRECT_STATUS_CODES = [301, 302, 307, 308];
 
 @InputType()
 export class CreateRedirectInput {
@@ -12,11 +22,17 @@ export class CreateRedirectInput {
   fromPath!: string;
 
   @IsString({ message: i18nValidationMessage('validation.isString') })
+  @IsNotEmpty({ message: i18nValidationMessage('validation.isNotEmpty') })
   @Field(() => String)
   toPath!: string;
 
   @IsOptional()
   @IsInt({ message: i18nValidationMessage('validation.isInt') })
+  @IsIn(REDIRECT_STATUS_CODES, {
+    message: i18nValidationMessage('validation.isIn', {
+      values: REDIRECT_STATUS_CODES.join(', '),
+    }),
+  })
   @Field(() => Int, { nullable: true, defaultValue: 301 })
   statusCode?: number;
 }

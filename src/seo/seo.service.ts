@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { AppConfigService } from '@config';
 import { PaginationInput, offsetPaginate } from '@common';
 import { PostRepository } from '../content/post.repository';
@@ -117,6 +117,12 @@ ${urls.join('\n')}
   }
 
   createRedirect(input: CreateRedirectInput) {
+    if (input.toPath === input.fromPath) {
+      throw new BadRequestException({
+        message: 'errors.self_redirect',
+        args: { path: input.fromPath },
+      });
+    }
     return this.redirects.upsert(
       input.fromPath,
       input.toPath,

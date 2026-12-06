@@ -20,5 +20,6 @@
   "isDefined": "{property} is required.",
   "isOptional": "{property} is optional.",
   "failed": "Input validation failed.",
-  "isPath": "$property must start with /"
+  "isPath": "{property} must start with /",
+  "isIn": "{property} must be one of: {values}."
 }
