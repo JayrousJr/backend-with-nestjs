@@ -21,5 +21,6 @@
   "isOptional": "{property} is optional.",
   "failed": "Input validation failed.",
   "isPath": "{property} must start with /",
-  "isIn": "{property} must be one of: {values}."
+  "isIn": "{property} must be one of: {values}.",
+  "notAllowed": "{property} is not an accepted field; remove it."
 }

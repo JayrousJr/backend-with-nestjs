@@ -21,5 +21,6 @@
   "isOptional": "{property} ni ya hiari.",
   "failed": "Uthibitishaji wa taarifa umeshindwa.",
   "isPath": "{property} lazima ianze na /",
-  "isIn": "{property} lazima iwe mojawapo ya: {values}."
+  "isIn": "{property} lazima iwe mojawapo ya: {values}.",
+  "notAllowed": "{property} si sehemu inayokubalika; iondoe."
 }

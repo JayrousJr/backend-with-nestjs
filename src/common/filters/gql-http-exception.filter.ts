@@ -9,6 +9,7 @@ import {
 import { GqlArgumentsHost } from '@nestjs/graphql';
 import { Request, Response } from 'express';
 import { GraphQLError } from 'graphql';
+import { ValidationError } from 'class-validator';
 import { I18nContext, I18nService, I18nValidationException } from 'nestjs-i18n';
 import { CurrentUser, RequestContext } from '../context/request-context';
 
@@ -41,6 +42,17 @@ export class GqlHttpExceptionFilter implements ExceptionFilter {
 
     const req = host.switchToHttp().getRequest<Request>();
     const response = host.switchToHttp().getResponse<Response>();
+
+    if (exception instanceof I18nValidationException) {
+      response.status(status).json({
+        statusCode: status,
+        message: this.t('validation.failed', req),
+        error: 'Bad Request',
+        errors: this.fieldErrors(exception.errors, this.getLang(req)),
+      });
+      return;
+    }
+
     const body = exception.getResponse() as
       | string
       | {
@@ -72,6 +84,61 @@ export class GqlHttpExceptionFilter implements ExceptionFilter {
     );
   }
 
+  /**
+   * One entry per invalid field, nested inputs as dotted paths
+   * (`input.address.city`), each message translated with the field name.
+   */
+  private fieldErrors(
+    errors: ValidationError[],
+    lang: string,
+    parent?: string,
+  ): { field: string; messages: string[] }[] {
+    return errors.flatMap((e) => {
+      const field = parent ? `${parent}.${e.property}` : e.property;
+      const own = Object.entries(e.constraints ?? {}).map(([name, raw]) =>
+        this.constraintMessage(name, raw, e.property, lang),
+      );
+      return [
+        ...(own.length ? [{ field, messages: own }] : []),
+        ...this.fieldErrors(e.children ?? [], lang, field),
+      ];
+    });
+  }
+
+  /** `raw` is `key|{json args}` from i18nValidationMessage. */
+  private constraintMessage(
+    name: string,
+    raw: string,
+    property: string,
+    lang: string,
+  ): string {
+    // forbidNonWhitelisted reports in fixed English, with no key of its own.
+    if (name === 'whitelistValidation') {
+      return this.i18n.translate('validation.notAllowed', {
+        lang,
+        args: { property },
+      });
+    }
+    const pipe = raw.indexOf('|');
+    const key = pipe === -1 ? raw : raw.slice(0, pipe);
+    if (!key.startsWith('validation.')) return raw;
+    const args =
+      pipe === -1
+        ? {}
+        : (JSON.parse(raw.slice(pipe + 1)) as {
+            constraints?: unknown[];
+            [name: string]: unknown;
+          });
+    // Messages say {constraint1} for the first limit, as class-validator does.
+    const numbered = Object.fromEntries(
+      (args.constraints ?? []).map((value, i) => [`constraint${i + 1}`, value]),
+    );
+    return this.i18n.translate(key, {
+      lang,
+      args: { property, ...args, ...numbered },
+    });
+  }
+
   private t(
     key: string,
     req?: Request,
@@ -101,21 +168,7 @@ export class GqlHttpExceptionFilter implements ExceptionFilter {
 
     if (exception instanceof I18nValidationException) {
       const message = this.t('validation.failed', req);
-      const errors = exception.errors.map((e) => ({
-        field: e.property,
-        messages: Object.values(e.constraints ?? {}).map((raw) => {
-          const pipeIdx = raw.indexOf('|');
-          const key = pipeIdx === -1 ? raw : raw.slice(0, pipeIdx);
-          const parsedArgs =
-            pipeIdx === -1
-              ? {}
-              : (JSON.parse(raw.slice(pipeIdx + 1)) as Record<string, unknown>);
-          return this.i18n.translate(key, {
-            lang,
-            args: { property: e.property, ...parsedArgs },
-          });
-        }),
-      }));
+      const errors = this.fieldErrors(exception.errors, lang);
       return new GraphQLError(message, {
         extensions: { code: 'BAD_USER_INPUT', status: 400, message, errors },
       });
@@ -127,6 +180,7 @@ export class GqlHttpExceptionFilter implements ExceptionFilter {
           message?: string | string[];
           args?: Record<string, unknown>;
           errors?: { field: string; messages: string[] }[];
+          details?: Record<string, unknown>;
         };
 
     if (typeof body !== 'string' && body.errors) {
@@ -139,9 +193,12 @@ export class GqlHttpExceptionFilter implements ExceptionFilter {
     const rawMessage =
       typeof body === 'string' ? body : (body.message as string | undefined);
     const args = typeof body !== 'string' ? body.args : undefined;
+    const details = typeof body !== 'string' ? body.details : undefined;
     const message = rawMessage?.startsWith('errors.')
       ? this.t(rawMessage, req, args)
       : this.t(`errors.${code}`, req);
-    return new GraphQLError(message, { extensions: { code, status, message } });
+    return new GraphQLError(message, {
+      extensions: { code, status, message, ...(details && { details }) },
+    });
   }
 }
