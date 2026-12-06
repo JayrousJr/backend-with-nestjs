@@ -1,3 +1,5 @@
+import { escapeHtml } from './escape-html';
+
 export interface PasswordResetEmailData {
   resetUrl: string;
   greeting: string;
@@ -30,11 +32,11 @@ ${expiry}
 ${ignore}`;
 
   const html = `
-    <p>${greeting}</p>
-    <p>${body}</p>
-    <p><a href="${resetUrl}">${cta}</a></p>
-    <p>${expiry}</p>
-    <p style="color:#888">${ignore}</p>
+    <p>${escapeHtml(greeting)}</p>
+    <p>${escapeHtml(body)}</p>
+    <p><a href="${escapeHtml(resetUrl)}">${escapeHtml(cta)}</a></p>
+    <p>${escapeHtml(expiry)}</p>
+    <p style="color:#888">${escapeHtml(ignore)}</p>
   `;
 
   return { html, text };

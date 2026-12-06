@@ -1,3 +1,5 @@
+import { escapeHtml } from './escape-html';
+
 export interface NewsletterConfirmationData {
   greeting: string;
   body: string;
@@ -15,8 +17,8 @@ export function newsletterConfirmationTemplate({
   const text = `${greeting}\n\n${body}`;
 
   const html = `
-    <p>${greeting}</p>
-    <p>${body}</p>
+    <p>${escapeHtml(greeting)}</p>
+    <p>${escapeHtml(body)}</p>
   `;
 
   return { html, text };
