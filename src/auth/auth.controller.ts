@@ -23,6 +23,7 @@ import type { CurrentUser as CurrentUserData } from '@common';
 import { AuthService } from './auth.service';
 import type { SessionMetadata } from './auth.service';
 import { GoogleOauthService } from './google-oauth.service';
+import { toPublicUser } from './public-user';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
@@ -158,8 +159,8 @@ export class AuthController {
   @Public()
   @Post('verify-email')
   @HttpCode(HttpStatus.OK)
-  verifyEmail(@Body() dto: VerifyEmailDto) {
-    return this.authService.verifyEmail(dto.token);
+  async verifyEmail(@Body() dto: VerifyEmailDto) {
+    return toPublicUser(await this.authService.verifyEmail(dto.token));
   }
 
   @Public()
