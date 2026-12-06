@@ -87,6 +87,7 @@ export class UsersService {
     if (permissionNames?.length) await this.resolvePermissions(permissionNames);
 
     let avatarUpdate: { avatar: { connect: { uniqueId: string } } } | undefined;
+    let replacedAvatar: string | undefined;
     if (avatarUniqueId !== undefined) {
       const newFile = await this.prisma.db.file.findUnique({
         where: { uniqueId: avatarUniqueId },
@@ -94,9 +95,9 @@ export class UsersService {
       if (!newFile) throw new NotFoundException('errors.record_not_found');
 
       const current = await this.users.findByUniqueId(uniqueId);
-      if (current?.avatar) {
-        await this.storage.deleteFile(current.avatar.uniqueId);
-      }
+      const previous = current?.avatar?.uniqueId;
+      // Re-saving the same avatar must not delete the file it points to.
+      if (previous && previous !== avatarUniqueId) replacedAvatar = previous;
 
       avatarUpdate = { avatar: { connect: { uniqueId: avatarUniqueId } } };
     }
@@ -115,6 +116,9 @@ export class UsersService {
     if (roleName != null || permissionNames != null) {
       await this.permissions.invalidate(user.id);
     }
+
+    // Only once the user points at the new file is the old one unreachable.
+    if (replacedAvatar) await this.storage.deleteFile(replacedAvatar);
 
     return user as UserEntity;
   }
