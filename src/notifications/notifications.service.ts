@@ -4,7 +4,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { NotificationType, Prisma } from '@db';
+import { Notification, NotificationType, Prisma } from '@db';
 import { RequestContext, offsetPaginate, PaginationInput } from '@common';
 import { EventsGateway } from '../events/events.gateway';
 import { NotificationsRepository } from './notifications.repository';
@@ -41,7 +41,7 @@ export class NotificationsService {
    */
   async notify(userId: number, input: NotifyInput): Promise<void> {
     try {
-      const row = await this.notifications.create({
+      const { user, ...row } = await this.notifications.create({
         user: { connect: { id: userId } },
         type: input.type ?? 'INFO',
         titleKey: input.titleKey,
@@ -49,7 +49,11 @@ export class NotificationsService {
         params: input.params as Prisma.InputJsonValue | undefined,
         link: input.link,
       });
-      this.gateway.emitToUser(userId, 'notification', this.toEntity(row));
+      this.gateway.emitToUser(
+        user.uniqueId,
+        'notification',
+        this.toSocketPayload(row),
+      );
     } catch (error) {
       this.logger.error(`Failed to notify user ${userId}: ${error}`);
     }
@@ -102,7 +106,23 @@ export class NotificationsService {
     await this.notifications.markAllRead(user.id);
   }
 
-  /** Map a DB row to the GraphQL/socket shape (params → JSON string). */
+  /** Exactly the GraphQL fields: no internal ids or audit columns. */
+  private toSocketPayload(row: Notification) {
+    return {
+      uniqueId: row.uniqueId,
+      type: row.type,
+      titleKey: row.titleKey,
+      messageKey: row.messageKey,
+      params: row.params == null ? null : JSON.stringify(row.params),
+      link: row.link,
+      readAt: row.readAt,
+      isActive: row.isActive,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    };
+  }
+
+  /** Map a DB row to the GraphQL shape (params → JSON string). */
   private toEntity<T extends { params: Prisma.JsonValue }>(row: T) {
     return {
       ...row,

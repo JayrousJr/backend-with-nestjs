@@ -15,7 +15,7 @@ import { AppConfigService } from '@config';
 })
 export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(EventsGateway.name);
-  private readonly userSockets = new Map<number, Set<string>>();
+  private readonly userSockets = new Map<string, Set<string>>();
 
   @WebSocketServer()
   server: Server;
@@ -37,7 +37,9 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
         secret: this.config.jwtAccess.secret,
       });
 
-      const userId = payload.sub as number;
+      // `sub` is the user's uniqueId; rooms are keyed by it so callers never
+      // need the internal numeric id.
+      const userId = payload.sub as string;
       client.data.userId = userId;
 
       if (!this.userSockets.has(userId)) {
@@ -53,7 +55,7 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   handleDisconnect(client: Socket) {
-    const userId = client.data.userId as number | undefined;
+    const userId = client.data.userId as string | undefined;
     if (userId) {
       this.userSockets.get(userId)?.delete(client.id);
       if (this.userSockets.get(userId)?.size === 0) {
@@ -63,16 +65,16 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.logger.log(`Client disconnected: ${client.id}`);
   }
 
-  emitToUser(userId: number, event: string, data: unknown): void {
-    this.server.to(`user:${userId}`).emit(event, data);
+  emitToUser(userUniqueId: string, event: string, data: unknown): void {
+    this.server.to(`user:${userUniqueId}`).emit(event, data);
   }
 
   broadcast(event: string, data: unknown): void {
     this.server.emit(event, data);
   }
 
-  isUserOnline(userId: number): boolean {
-    return this.userSockets.has(userId);
+  isUserOnline(userUniqueId: string): boolean {
+    return this.userSockets.has(userUniqueId);
   }
 
   getOnlineUserCount(): number {

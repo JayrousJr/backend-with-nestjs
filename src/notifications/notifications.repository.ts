@@ -14,7 +14,12 @@ export class NotificationsRepository extends BaseRepository {
   }
 
   async create(data: Prisma.NotificationCreateInput) {
-    return this.execute(this.delegate.create({ data }));
+    return this.execute(
+      this.delegate.create({
+        data,
+        include: { user: { select: { uniqueId: true } } },
+      }),
+    );
   }
 
   async findMany(args: {
