@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PaginationInput, offsetPaginate } from '@common';
 import { PrismaService } from '@prisma';
+import { CampaignStatus } from '@db';
 import { CampaignRepository } from './campaign.repository';
 import { CampaignRecipientRepository } from './campaign-recipient.repository';
 import { MailService } from '../mail/mail.service';
@@ -21,6 +22,28 @@ import {
   CampaignRecipientFilterInput,
   buildCampaignRecipientWhere,
 } from './dto/campaign-recipient.filter';
+
+/**
+ * A campaign in the wrong state for `action`: says what it is, what it must
+ * be, and carries both machine-readably so clients need not parse the text.
+ */
+function invalidStatus(
+  action: string,
+  campaign: { uniqueId: string; status: CampaignStatus },
+  allowed: CampaignStatus[],
+) {
+  return new BadRequestException({
+    message: 'errors.campaign_invalid_status',
+    args: { action, status: campaign.status, allowed: allowed.join(', ') },
+    details: {
+      uniqueId: campaign.uniqueId,
+      currentStatus: campaign.status,
+      allowedStatuses: allowed,
+    },
+  });
+}
+
+const SENDABLE: CampaignStatus[] = ['DRAFT', 'SCHEDULED'];
 
 @Injectable()
 export class CampaignsService {
@@ -70,7 +93,7 @@ export class CampaignsService {
 
   async getCampaign(uniqueId: string) {
     const campaign = await this.campaigns.findByUniqueId(uniqueId);
-    if (!campaign) throw new NotFoundException('Campaign not found');
+    if (!campaign) throw new NotFoundException('errors.record_not_found');
     return campaign;
   }
 
@@ -85,7 +108,7 @@ export class CampaignsService {
   async updateCampaign(input: UpdateCampaignInput) {
     const campaign = await this.getCampaign(input.uniqueId);
     if (campaign.status !== 'DRAFT') {
-      throw new BadRequestException('Only draft campaigns can be updated');
+      throw invalidStatus('update', campaign, ['DRAFT']);
     }
 
     const { uniqueId, ...data } = input;
@@ -99,13 +122,16 @@ export class CampaignsService {
 
   async sendCampaign(uniqueId: string) {
     const campaign = await this.getCampaign(uniqueId);
-    if (campaign.status !== 'DRAFT' && campaign.status !== 'SCHEDULED') {
-      throw new BadRequestException(
-        'Only draft or scheduled campaigns can be sent',
-      );
+    // Claim the campaign in one statement: of two concurrent sends, only
+    // one moves it to SENDING, and the other gets the status error.
+    const claimed = await this.prisma.db.campaign.updateMany({
+      where: { id: campaign.id, status: { in: SENDABLE } },
+      data: { status: 'SENDING' },
+    });
+    if (claimed.count === 0) {
+      const current = await this.getCampaign(uniqueId);
+      throw invalidStatus('send', current, SENDABLE);
     }
-
-    await this.campaigns.updateByUniqueId(uniqueId, { status: 'SENDING' });
 
     try {
       await this.fanOutCampaign(
@@ -156,7 +182,7 @@ export class CampaignsService {
   async scheduleCampaign(uniqueId: string, scheduledAt: Date) {
     const campaign = await this.getCampaign(uniqueId);
     if (campaign.status !== 'DRAFT') {
-      throw new BadRequestException('Only draft campaigns can be scheduled');
+      throw invalidStatus('schedule', campaign, ['DRAFT']);
     }
 
     return this.campaigns.updateByUniqueId(uniqueId, {
@@ -202,9 +228,10 @@ export class CampaignsService {
         bodyText,
         campaignRecipientId: recipient.id,
       });
-
-      await this.recipients.updateStatus(recipient.id, 'QUEUED');
     }
+    // The worker may already have marked fast deliveries SENT or FAILED;
+    // only rows still PENDING become QUEUED.
+    await this.recipients.markQueued(campaignId);
 
     await this.prisma.db.campaign.update({
       where: { id: campaignId },

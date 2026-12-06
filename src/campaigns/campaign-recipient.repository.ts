@@ -61,11 +61,11 @@ export class CampaignRecipientRepository extends BaseRepository {
     return this.execute(this.delegate.count({ where }));
   }
 
-  async updateStatus(id: number, status: string) {
+  async markQueued(campaignId: number) {
     return this.execute(
-      this.delegate.update({
-        where: { id },
-        data: { status: status as any },
+      this.delegate.updateMany({
+        where: { campaignId, status: 'PENDING' },
+        data: { status: 'QUEUED' },
       }),
     );
   }

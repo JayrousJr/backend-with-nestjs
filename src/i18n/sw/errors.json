@@ -29,5 +29,6 @@
   "invalid_path": "Njia ya faili si sahihi",
   "file_required": "Faili linahitajika",
   "invalid_slug": "Kitambulisho cha URL si sahihi",
-  "self_redirect": "Uelekezaji hauwezi kurudi kwenye njia yake yenyewe ({path}); chagua toPath tofauti."
+  "self_redirect": "Uelekezaji hauwezi kurudi kwenye njia yake yenyewe ({path}); chagua toPath tofauti.",
+  "campaign_invalid_status": "Huwezi {action} kampeni iliyo katika hali ya {status}; lazima iwe {allowed}."
 }
