@@ -34,11 +34,12 @@ export class NewsletterService {
 
     return {
       ...result,
-      data: result.data.map((subscriber) => ({
+      data: result.data.map(({ user, ...subscriber }) => ({
         ...subscriber,
-        email: subscriber.user.email,
-        firstName: subscriber.user.firstName,
-        lastName: subscriber.user.lastName,
+        userUniqueId: user.uniqueId,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
       })),
     };
   }
@@ -46,7 +47,8 @@ export class NewsletterService {
   async getMySubscription() {
     const user = RequestContext.getUser();
     if (!user) throw new UnauthorizedException();
-    return this.newsletter.findByUserId(user.id);
+    const subscriber = await this.newsletter.findByUserId(user.id);
+    return subscriber && { ...subscriber, userUniqueId: user.uniqueId };
   }
 
   async subscribe() {
@@ -77,7 +79,7 @@ export class NewsletterService {
       type: 'subscribe',
     });
 
-    return subscriber;
+    return { ...subscriber, userUniqueId: user.uniqueId };
   }
 
   async unsubscribe() {
@@ -107,6 +109,6 @@ export class NewsletterService {
       type: 'unsubscribe',
     });
 
-    return subscriber;
+    return { ...subscriber, userUniqueId: user.uniqueId };
   }
 }

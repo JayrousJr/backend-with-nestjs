@@ -10,6 +10,13 @@ import {
   buildVisitorStatWhere,
 } from './dto/visitor.filters';
 
+function toPageViewEntity<T extends { user: { uniqueId: string } | null }>({
+  user,
+  ...pageView
+}: T) {
+  return { ...pageView, userUniqueId: user?.uniqueId ?? null };
+}
+
 @Injectable()
 export class VisitorsService {
   private readonly logger = new Logger(VisitorsService.name);
@@ -26,7 +33,7 @@ export class VisitorsService {
       ? createHash('sha256').update(ip).digest('hex').slice(0, 16)
       : null;
 
-    return this.visitors.createPageView({
+    const pageView = await this.visitors.createPageView({
       path: input.path,
       sessionId: input.sessionId,
       referrer: input.referrer,
@@ -34,15 +41,20 @@ export class VisitorsService {
       ipHash,
       ...(userId && { user: { connect: { id: userId } } }),
     });
+    return toPageViewEntity(pageView);
   }
 
-  getPageViews(filter?: PageViewFilterInput, pagination?: PaginationInput) {
+  async getPageViews(
+    filter?: PageViewFilterInput,
+    pagination?: PaginationInput,
+  ) {
     const where = buildPageViewWhere(filter);
-    return offsetPaginate(
+    const result = await offsetPaginate(
       (args) => this.visitors.findPageViews({ ...args, where }),
       () => this.visitors.countPageViews(where),
       pagination,
     );
+    return { ...result, data: result.data.map(toPageViewEntity) };
   }
 
   getVisitorStats(

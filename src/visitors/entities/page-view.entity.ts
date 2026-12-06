@@ -1,8 +1,8 @@
-import { ObjectType, Field, Int } from '@nestjs/graphql';
+import { ObjectType, Field, HideField } from '@nestjs/graphql';
 
 @ObjectType()
 export class PageViewEntity {
-  @Field(() => Int)
+  @HideField()
   id?: number;
 
   @Field(() => String)
@@ -20,8 +20,14 @@ export class PageViewEntity {
   @Field(() => String)
   sessionId?: string;
 
-  @Field(() => Int, { nullable: true })
+  @HideField()
   userId?: number | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'uniqueId of the signed-in user who viewed the page',
+  })
+  userUniqueId?: string | null;
 
   @Field(() => Date)
   createdAt?: Date;

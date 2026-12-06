@@ -47,7 +47,14 @@ export class NewsletterRepository extends BaseRepository {
         ...args,
         orderBy: { createdAt: 'desc' },
         include: {
-          user: { select: { email: true, firstName: true, lastName: true } },
+          user: {
+            select: {
+              uniqueId: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+            },
+          },
         },
       }),
     );

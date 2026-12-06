@@ -2,12 +2,16 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@db';
 import { PrismaService } from '@prisma';
 
+const withUserUniqueId = {
+  user: { select: { uniqueId: true } },
+} satisfies Prisma.PageViewInclude;
+
 @Injectable()
 export class VisitorsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async createPageView(data: Prisma.PageViewCreateInput) {
-    return this.prisma.db.pageView.create({ data });
+    return this.prisma.db.pageView.create({ data, include: withUserUniqueId });
   }
 
   async findPageViews(args: {
@@ -17,6 +21,7 @@ export class VisitorsRepository {
   }) {
     return this.prisma.db.pageView.findMany({
       ...args,
+      include: withUserUniqueId,
       orderBy: { createdAt: 'desc' },
     });
   }

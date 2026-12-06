@@ -1,10 +1,13 @@
 import { BaseEntity } from '@common';
-import { ObjectType, Field } from '@nestjs/graphql';
+import { ObjectType, Field, HideField } from '@nestjs/graphql';
 
 @ObjectType()
 export class NewsletterSubscriberEntity extends BaseEntity {
-  @Field(() => String, { description: 'Subscriber user ID' })
+  @HideField()
   userId?: number;
+
+  @Field(() => String, { description: "Subscriber's user uniqueId" })
+  userUniqueId?: string;
 
   @Field(() => String, {
     nullable: true,
