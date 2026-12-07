@@ -52,7 +52,7 @@ export class UsersService {
     });
 
     await this.permissions.invalidate(user.id);
-    return user as UserEntity;
+    return user;
   }
 
   getUsers(
@@ -120,7 +120,7 @@ export class UsersService {
     // Only once the user points at the new file is the old one unreachable.
     if (replacedAvatar) await this.storage.deleteFile(replacedAvatar);
 
-    return user as UserEntity;
+    return user;
   }
 
   async deleteUser(uniqueId: string): Promise<void> {
@@ -148,7 +148,7 @@ export class UsersService {
       role: { connect: { name: roleName } },
     });
     await this.permissions.invalidate(user.id);
-    return user as UserEntity;
+    return user;
   }
 
   async setPermissions(
@@ -160,7 +160,7 @@ export class UsersService {
       permissions: { set: permissionNames.map((name) => ({ name })) },
     });
     await this.permissions.invalidate(user.id);
-    return user as UserEntity;
+    return user;
   }
 
   private async resolveRole(roleName: string): Promise<void> {

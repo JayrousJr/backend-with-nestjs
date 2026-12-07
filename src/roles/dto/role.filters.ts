@@ -52,5 +52,5 @@ export function buildRoleOrderby(
 ): Prisma.RoleOrderByWithRelationInput {
   if (!orderBy) return { createdAt: 'desc' };
   const direction = orderBy.direction === OrderDirection.ASC ? 'asc' : 'desc';
-  return { [orderBy.field]: direction } as Prisma.RoleOrderByWithRelationInput;
+  return { [orderBy.field]: direction };
 }

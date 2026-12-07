@@ -73,5 +73,5 @@ export function buildUserOrderBy(
 ): Prisma.UserOrderByWithRelationInput {
   if (!orderBy) return { createdAt: 'desc' };
   const direction = orderBy.direction === OrderDirection.ASC ? 'asc' : 'desc';
-  return { [orderBy.field]: direction } as Prisma.UserOrderByWithRelationInput;
+  return { [orderBy.field]: direction };
 }
