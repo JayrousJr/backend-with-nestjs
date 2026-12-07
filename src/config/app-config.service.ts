@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import {
+  AppVersionPolicy,
+  ClientPlatform,
+} from '../app-version/client-platform';
 
 @Injectable()
 export class AppConfigService {
@@ -105,6 +109,20 @@ export class AppConfigService {
           60,
         ),
       },
+    };
+  }
+
+  /** Per platform: the oldest version allowed to run, the newest released, and where to get it. */
+  get appVersions(): Record<ClientPlatform, AppVersionPolicy> {
+    const policy = (platform: ClientPlatform): AppVersionPolicy => ({
+      minimum: this.config.get<string>(`APP_${platform}_MIN_VERSION`) || null,
+      latest: this.config.get<string>(`APP_${platform}_LATEST_VERSION`) || null,
+      storeUrl: this.config.get<string>(`APP_${platform}_STORE_URL`) || null,
+    });
+    return {
+      IOS: policy(ClientPlatform.IOS),
+      ANDROID: policy(ClientPlatform.ANDROID),
+      WEB: policy(ClientPlatform.WEB),
     };
   }
 

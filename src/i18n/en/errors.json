@@ -31,5 +31,6 @@
   "invalid_slug": "Invalid slug",
   "self_redirect": "A redirect cannot point back to its own path ({path}); choose a different toPath.",
   "campaign_invalid_status": "Cannot {action} a campaign that is {status}; it must be {allowed}.",
-  "rate_limited": "Too many requests. Try again in {seconds} seconds."
+  "rate_limited": "Too many requests. Try again in {seconds} seconds.",
+  "invalid_app_version": "\"{version}\" is not a valid app version; send it as MAJOR.MINOR.PATCH, for example 2.4.1."
 }

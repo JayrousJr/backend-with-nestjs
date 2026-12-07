@@ -45,6 +45,7 @@ import { RetentionModule } from './retention/retention.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { ContentModule } from './content/content.module';
 import { SeoModule } from './seo/seo.module';
+import { AppVersionModule } from './app-version/app-version.module';
 import { LocaleResolver } from '@common/resolvers/locale.resolver';
 import { I18nSuccessInterceptor } from '@common/interceptors/i18n-success.interceptor';
 import { RateLimitModule } from '@common/rate-limit/rate-limit.module';
@@ -130,6 +131,7 @@ import { UnexpectedExceptionFilter } from '@common/filters/unexpected-exception.
     NotificationsModule,
     ContentModule,
     SeoModule,
+    AppVersionModule,
   ],
   controllers: [AppController],
   providers: [

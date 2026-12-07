@@ -48,6 +48,7 @@ A production-ready backend template built on NestJS and GraphQL (code-first). Ev
 - Reusable filter/order `InputType`s per module with `build*Where()` helpers
 - `class-validator` on all inputs, error messages localized via i18n
 - GraphQL subscriptions over the WebSocket transport (`PubSubService`)
+- Client update check: `appVersionStatus` and `GET /api/app/version` return `hardUpdate`/`softUpdate` per platform from `.env`
 
 ## 6. Security & Request Hygiene
 
@@ -139,4 +140,4 @@ These are common asks that the template intentionally ships without. Env scaffol
 - **Audit log module** — audit _stamping_ (who created/updated/deleted) is built into the Prisma extension; a queryable audit-trail feature is not
 - **Metrics** — errors and traces go to Sentry and logs are JSON lines; Prometheus metrics are not exposed
 - **SMS and push** — they belong in a separate notification service; the template sends email and in-app notifications only
-- **Production Dockerfile / CD pipeline** — CI is complete; image building and deployment are left to the consuming project
+- **CD pipeline** — CI and a production Dockerfile are included; deployment is left to the consuming project

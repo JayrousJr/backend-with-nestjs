@@ -1,4 +1,10 @@
 import Joi from 'joi';
+import { ClientPlatform } from '../app-version/client-platform';
+import {
+  VERSION_PATTERN,
+  compareVersions,
+  parseVersion,
+} from '../app-version/version';
 
 export const envValidationSchema = Joi.object({
   NODE_ENV: Joi.string()
@@ -105,4 +111,34 @@ export const envValidationSchema = Joi.object({
   SENTRY_TRACES_SAMPLE_RATE: Joi.number().min(0).max(1).optional(),
   // 5xx and unexpected errors are always reported; this adds 4xx ones.
   SENTRY_REPORT_CLIENT_ERRORS: Joi.boolean().default(false),
-});
+
+  // Client update check (appVersionStatus). Older than MIN must update;
+  // older than LATEST may. Unset means no requirement for that platform.
+  ...appVersionVars(),
+}).custom(minimumNotAboveLatest);
+
+function appVersionVars() {
+  const version = Joi.string().pattern(VERSION_PATTERN).optional().allow('');
+  return Object.fromEntries(
+    Object.values(ClientPlatform).flatMap((platform) => [
+      [`APP_${platform}_MIN_VERSION`, version],
+      [`APP_${platform}_LATEST_VERSION`, version],
+      [`APP_${platform}_STORE_URL`, Joi.string().uri().optional().allow('')],
+    ]),
+  );
+}
+
+function minimumNotAboveLatest(env: Record<string, unknown>) {
+  for (const platform of Object.values(ClientPlatform)) {
+    const minimum = env[`APP_${platform}_MIN_VERSION`];
+    const latest = env[`APP_${platform}_LATEST_VERSION`];
+    if (typeof minimum !== 'string' || typeof latest !== 'string') continue;
+    const [min, max] = [parseVersion(minimum), parseVersion(latest)];
+    if (min && max && compareVersions(min, max) > 0) {
+      throw new Error(
+        `APP_${platform}_MIN_VERSION (${minimum}) is newer than APP_${platform}_LATEST_VERSION (${latest})`,
+      );
+    }
+  }
+  return env;
+}

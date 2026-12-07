@@ -85,17 +85,18 @@ The app starts at `http://localhost:3000/api` with GraphQL at `http://localhost:
 
 See `.env.example` for all available configuration. Key ones:
 
-| Variable             | Description                                       | Default                                   |
-| -------------------- | ------------------------------------------------- | ----------------------------------------- |
-| `DATABASE_URL`       | PostgreSQL connection string                      | **required**                              |
-| `JWT_ACCESS_SECRET`  | JWT signing secret (min 32 chars)                 | **required**                              |
-| `JWT_REFRESH_SECRET` | Refresh token secret (min 32 chars)               | **required**                              |
-| `REDIS_HOST`         | Redis host for BullMQ                             | `localhost`                               |
-| `MAIL_MAILER`        | Mail transport (`smtp` or leave empty for Resend) | —                                         |
-| `STORAGE_DRIVER`     | File storage (`local` or `s3`)                    | `local`                                   |
-| `SENTRY_DSN`         | Error tracking and tracing (empty = off)          | —                                         |
-| `LOG_FORMAT`         | `json` or `pretty`                                | `pretty` in development, `json` otherwise |
-| `LOG_FILE`           | Also write daily JSON log files                   | —                                         |
+| Variable              | Description                                                                                           | Default                                   |
+| --------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `DATABASE_URL`        | PostgreSQL connection string                                                                          | **required**                              |
+| `JWT_ACCESS_SECRET`   | JWT signing secret (min 32 chars)                                                                     | **required**                              |
+| `JWT_REFRESH_SECRET`  | Refresh token secret (min 32 chars)                                                                   | **required**                              |
+| `REDIS_HOST`          | Redis host for BullMQ                                                                                 | `localhost`                               |
+| `MAIL_MAILER`         | Mail transport (`smtp` or leave empty for Resend)                                                     | —                                         |
+| `STORAGE_DRIVER`      | File storage (`local` or `s3`)                                                                        | `local`                                   |
+| `SENTRY_DSN`          | Error tracking and tracing (empty = off)                                                              | —                                         |
+| `LOG_FORMAT`          | `json` or `pretty`                                                                                    | `pretty` in development, `json` otherwise |
+| `LOG_FILE`            | Also write daily JSON log files                                                                       | —                                         |
+| `APP_IOS_MIN_VERSION` | Oldest iOS app allowed to run; also `_LATEST_VERSION`, `_STORE_URL` and the same for `ANDROID`, `WEB` | —                                         |
 
 ## Deployment (Docker)
 
@@ -150,6 +151,7 @@ src/
 ├── campaigns/            # Campaign management + scheduled sends
 ├── storage/              # File upload (local/S3 drivers)
 ├── health/               # Health check endpoint
+├── app-version/          # Client update check (hard/soft update per platform)
 ├── prisma/               # Prisma service + extensions
 ├── config/               # App config service + env validation
 ├── i18n/                 # Translation files (en/, sw/)
@@ -230,6 +232,29 @@ Google requires a sitemap to cover the host it is served from, with one exceptio
 - `bodyHtml` is sanitized with an allowlist on every write, so stored content can never carry script.
 
 **GraphQL surface:** `getPublishedPosts` / `getPostBySlug` are `@Public()`; `getPosts`, `getPost` need `content.read`; mutations need `content.manage`; redirect management needs `seo.manage`.
+
+## Client update check
+
+Mobile and web clients ask on launch whether they can keep running:
+
+```graphql
+query {
+  appVersionStatus(platform: ANDROID, version: "2.1.0") {
+    hardUpdate
+    softUpdate
+    latestVersion
+    storeUrl
+  }
+}
+```
+
+or `GET /api/app/version?platform=android&version=2.1.0`. Both are public.
+
+- `hardUpdate` is true below `APP_<PLATFORM>_MIN_VERSION`: block the app until it updates.
+- `softUpdate` is true below `APP_<PLATFORM>_LATEST_VERSION`: offer the update and carry on.
+- A platform with nothing set asks nothing. Versions are `MAJOR[.MINOR[.PATCH]]`, compared numerically, so `2.10` is newer than `2.9`.
+
+Change the versions in `.env` and restart; no deploy is needed.
 
 ## Security notes
 
@@ -883,3 +908,4 @@ To add a new locale, create a new directory (e.g., `src/i18n/fr/`) with the thre
 | `visitors`    | GraphQL        | Page view tracking, daily aggregated stats, analytics cron |
 | `mail`        | Internal       | BullMQ email queue, SMTP/Resend, i18n templates            |
 | `health`      | REST           | Health check at `/api/health`                              |
+| `app-version` | REST + GraphQL | Tells clients whether they must or may update              |
