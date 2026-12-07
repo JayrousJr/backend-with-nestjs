@@ -85,14 +85,17 @@ The app starts at `http://localhost:3000/api` with GraphQL at `http://localhost:
 
 See `.env.example` for all available configuration. Key ones:
 
-| Variable             | Description                                       | Default      |
-| -------------------- | ------------------------------------------------- | ------------ |
-| `DATABASE_URL`       | PostgreSQL connection string                      | **required** |
-| `JWT_ACCESS_SECRET`  | JWT signing secret (min 32 chars)                 | **required** |
-| `JWT_REFRESH_SECRET` | Refresh token secret (min 32 chars)               | **required** |
-| `REDIS_HOST`         | Redis host for BullMQ                             | `localhost`  |
-| `MAIL_MAILER`        | Mail transport (`smtp` or leave empty for Resend) | —            |
-| `STORAGE_DRIVER`     | File storage (`local` or `s3`)                    | `local`      |
+| Variable             | Description                                       | Default                                   |
+| -------------------- | ------------------------------------------------- | ----------------------------------------- |
+| `DATABASE_URL`       | PostgreSQL connection string                      | **required**                              |
+| `JWT_ACCESS_SECRET`  | JWT signing secret (min 32 chars)                 | **required**                              |
+| `JWT_REFRESH_SECRET` | Refresh token secret (min 32 chars)               | **required**                              |
+| `REDIS_HOST`         | Redis host for BullMQ                             | `localhost`                               |
+| `MAIL_MAILER`        | Mail transport (`smtp` or leave empty for Resend) | —                                         |
+| `STORAGE_DRIVER`     | File storage (`local` or `s3`)                    | `local`                                   |
+| `SENTRY_DSN`         | Error tracking and tracing (empty = off)          | —                                         |
+| `LOG_FORMAT`         | `json` or `pretty`                                | `pretty` in development, `json` otherwise |
+| `LOG_FILE`           | Also write daily JSON log files                   | —                                         |
 
 ## Deployment (Docker)
 
@@ -160,11 +163,12 @@ src/
 │   ├── decorators/       # @AuthUser(), @Public()
 │   ├── dto/              # BaseFilterInput, PaginationInput, response wrappers
 │   ├── entities/         # BaseEntity (GraphQL)
-│   ├── filters/          # GqlHttpExceptionFilter, PrismaExceptionFilter
-│   ├── guards/           # GqlThrottlerGuard
+│   ├── filters/          # Exception filters (catch-all, HTTP, Prisma)
+│   ├── rate-limit/       # @RateLimit() tiers, Redis counters
 │   ├── interceptors/     # RequestContext, GqlLogging
 │   ├── repositories/     # BaseRepository
 │   └── resolvers/        # UserLocaleResolver (i18n)
+├── observability/        # Sentry setup, JSON logger, request-id middleware
 └── main.ts               # Bootstrap (middleware, pipes, CSRF, prefix)
 ```
 
@@ -235,6 +239,7 @@ Defaults that matter when you deploy this:
 - **Access tokens are short-lived** (`JWT_ACCESS_EXPIRES_IN`, 15m) and sessions are server-side and individually revocable.
 - **Swagger is off in production** unless `SWAGGER_ENABLED=true` is set explicitly.
 - **Uploads** are restricted to an allowlist (`storage.constants.ts`); the stored extension comes from the validated MIME type, not the filename, and SVG is excluded because it can carry script. Downloads are path-contained to the uploads root and sent as attachments unless the type is known-safe inline.
+- **Rate limits** apply only where `@RateLimit()` is used. `strict` (login, register, password and email-verification flows, refresh) allows `RATE_LIMIT_STRICT_LIMIT` requests per `RATE_LIMIT_STRICT_WINDOW_SECONDS`, counted per IP and separately per account (the signed-in user, or a hash of the submitted email), with REST and GraphQL sharing one counter per action. `list` covers listing queries. Counters live in Redis; if Redis is down, requests are let through and the failure is reported.
 - **`TRUST_PROXY`** must be set to the number of proxy hops (nginx = 1) or client IPs in session records and rate limits will be the proxy's. It defaults to 0 — never trust `X-Forwarded-For` blindly.
 - **`docker-compose.prod.yml` requires `POSTGRES_PASSWORD` and `REDIS_PASSWORD`** and refuses to start without them; Redis runs with `requirepass`, and neither datastore publishes a host port.
 

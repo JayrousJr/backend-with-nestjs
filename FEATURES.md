@@ -51,9 +51,17 @@ A production-ready backend template built on NestJS and GraphQL (code-first). Ev
 
 ## 6. Security & Request Hygiene
 
-- `ThrottlerModule` global rate limiting (env-tunable)
+- Tiered rate limiting with `@RateLimit()`, counted in Redis and shared by all replicas: `strict` (sign-in and account recovery, per IP and per account) and `list` (listings, per user or IP); other endpoints are unlimited
+- Every request gets an `x-request-id`, returned in the response header and in every error body
 - Request context via `AsyncLocalStorage` — current user + request ID available anywhere without prop drilling
 - Consistent exception filters for REST and GraphQL (Prisma errors mapped, internals hidden)
+
+## 6a. Observability
+
+- **Error tracking** with the Sentry SDK (`SENTRY_DSN`; works with Sentry or self-hosted GlitchTip): every 5xx and unexpected error, with stack, request id and user uniqueId; 4xx too with `SENTRY_REPORT_CLIENT_ERRORS=true`. Cron, event and BullMQ handler errors are captured as well
+- **Tracing** of HTTP, GraphQL, Postgres and Redis, sampled by `SENTRY_TRACES_SAMPLE_RATE`
+- Request bodies, GraphQL variables, cookies, query strings and local variables are never sent to Sentry
+- **Logs** as JSON lines on stdout (pretty in development), each carrying the request id and user, plus one access line per request; optional daily files with `LOG_FILE`
 
 ## 7. Background Jobs & Scheduling
 
@@ -127,8 +135,8 @@ These are common asks that the template intentionally ships without. Env scaffol
 
 - **2FA (TOTP)** — deferred; the auth flows were designed so a challenge step can slot in after password verification
 - **Payments** — no payment module; M-Pesa/CRDB env vars are scaffolded in `.env.example` only
-- **Kafka** — connection env vars are scaffolded; no producer/consumer code (the `EventEmitter2` + BullMQ + Socket.io trio covers most template needs)
 - **Multi-tenancy enforcement** — `tenantId` column and env flag exist; query scoping/guards are not implemented
 - **Audit log module** — audit _stamping_ (who created/updated/deleted) is built into the Prisma extension; a queryable audit-trail feature is not
-- **Observability stack** — health checks are in; Prometheus metrics, structured log shipping, tracing, and backend Sentry are not (the `SENTRY_DSN` env var is reserved for it)
+- **Metrics** — errors and traces go to Sentry and logs are JSON lines; Prometheus metrics are not exposed
+- **SMS and push** — they belong in a separate notification service; the template sends email and in-app notifications only
 - **Production Dockerfile / CD pipeline** — CI is complete; image building and deployment are left to the consuming project
