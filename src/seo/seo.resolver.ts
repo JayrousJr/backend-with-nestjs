@@ -13,6 +13,7 @@ import {
   RedirectMutationResponse,
   ResolvedRedirect,
 } from './dto/redirect.types';
+import { RateLimit } from '@common/rate-limit/rate-limit.decorator';
 
 const DeleteRedirectResponse = createMessageResponse('DeleteRedirectResponse');
 
@@ -28,6 +29,7 @@ export class SeoResolver {
   }
 
   @RequirePermission(PERMISSIONS.SEO.MANAGE)
+  @RateLimit('list')
   @Query(() => RedirectListResponse, { name: 'getRedirects' })
   getRedirects(
     @Args('pagination', { type: () => PaginationInput, nullable: true })

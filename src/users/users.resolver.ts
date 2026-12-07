@@ -28,6 +28,7 @@ import {
   createMessageResponse,
   IMessageMutationResponse,
 } from '@common/dto/mutation-response.type';
+import { RateLimit } from '@common/rate-limit/rate-limit.decorator';
 
 const DeleteUserResponse = createMessageResponse('DeleteUserResponse');
 
@@ -52,6 +53,7 @@ export class UsersResolver {
   }
 
   @RequirePermission(PERMISSIONS.USERS.READ)
+  @RateLimit('list')
   @Query(() => UserListResponse, { name: 'getUsers' })
   getAllUsers(
     @Args('pagination', { type: () => PaginationInput, nullable: true })

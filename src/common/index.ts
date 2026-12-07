@@ -6,7 +6,6 @@ export { AuthUser } from './decorators/current-user.decorator';
 export { Public, IS_PUBLIC_KEY } from './decorators/public.decorator';
 export { BaseEntity } from './entities/base.entity';
 export { BaseRepository } from './repositories/base.repository';
-export { GqlThrottlerGuard } from './guards/gql-throttler.guard';
 export {
   BaseFilterInput,
   DateRangeInput,

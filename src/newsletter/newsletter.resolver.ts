@@ -8,6 +8,7 @@ import {
   NewsletterSubscriberListResponse,
 } from './dto/newsletter.responses';
 import { NewsletterSubscriberFilterInput } from './dto/newsletter-subscriber.filter';
+import { RateLimit } from '@common/rate-limit/rate-limit.decorator';
 
 @Resolver(() => NewsletterSubscriberEntity)
 export class NewsletterResolver {
@@ -22,6 +23,7 @@ export class NewsletterResolver {
   }
 
   @RequirePermission(PERMISSIONS.NEWSLETTER.READ)
+  @RateLimit('list')
   @Query(() => NewsletterSubscriberListResponse, {
     name: 'getNewsletterSubscribers',
   })

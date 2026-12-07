@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { SentryModule } from '@sentry/nestjs/setup';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { CacheModule } from '@nestjs/cache-manager';
@@ -26,7 +26,6 @@ import { PrismaModule } from '@prisma';
 import {
   GqlHttpExceptionFilter,
   GqlLoggingInterceptor,
-  GqlThrottlerGuard,
   PrismaExceptionFilter,
   RequestContextInterceptor,
   UserLocaleResolver,
@@ -48,9 +47,14 @@ import { ContentModule } from './content/content.module';
 import { SeoModule } from './seo/seo.module';
 import { LocaleResolver } from '@common/resolvers/locale.resolver';
 import { I18nSuccessInterceptor } from '@common/interceptors/i18n-success.interceptor';
+import { RateLimitModule } from '@common/rate-limit/rate-limit.module';
+import { RateLimitGuard } from '@common/rate-limit/rate-limit.guard';
+import { UnexpectedExceptionFilter } from '@common/filters/unexpected-exception.filter';
 
 @Module({
   imports: [
+    SentryModule.forRoot(),
+
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: envValidationSchema,
@@ -60,12 +64,7 @@ import { I18nSuccessInterceptor } from '@common/interceptors/i18n-success.interc
 
     AppConfigModule,
 
-    ThrottlerModule.forRootAsync({
-      inject: [AppConfigService],
-      useFactory: (config: AppConfigService) => ({
-        throttlers: [config.throttle],
-      }),
-    }),
+    RateLimitModule,
 
     BullModule.forRootAsync({
       inject: [AppConfigService],
@@ -136,13 +135,16 @@ import { I18nSuccessInterceptor } from '@common/interceptors/i18n-success.interc
   providers: [
     AppService,
     LocaleResolver,
-    { provide: APP_GUARD, useClass: GqlThrottlerGuard },
+    // Order matters: the rate limiter needs to know who is calling.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RateLimitGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
     { provide: APP_INTERCEPTOR, useClass: RequestContextInterceptor },
     { provide: APP_INTERCEPTOR, useClass: GqlLoggingInterceptor },
-    { provide: APP_FILTER, useClass: GqlHttpExceptionFilter },
-    { provide: APP_FILTER, useClass: PrismaExceptionFilter },
+    GqlHttpExceptionFilter,
+    PrismaExceptionFilter,
+    // The only global filter; it hands HTTP and Prisma errors to the two above.
+    { provide: APP_FILTER, useClass: UnexpectedExceptionFilter },
     {
       provide: APP_INTERCEPTOR,
       useClass: I18nSuccessInterceptor,

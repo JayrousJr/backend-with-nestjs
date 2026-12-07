@@ -1,4 +1,5 @@
-declare const module: any;
+import './observability/instrument';
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -10,10 +11,21 @@ import type { Request, Response, NextFunction } from 'express';
 import { I18nValidationPipe } from 'nestjs-i18n';
 import { AppModule } from './app.module';
 import { AppConfigService } from '@config';
+import { AppLogger, loggerOptionsFromEnv } from './observability/json-logger';
+import { requestLogging } from './observability/request-logging.middleware';
+
+declare const module: any;
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const logger = new AppLogger(loggerOptionsFromEnv());
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+  });
+  app.useLogger(logger);
   const config = app.get(AppConfigService);
+
+  // First, so every later log line and error carries the request id.
+  app.use(requestLogging);
 
   // Behind a reverse proxy, req.ip is the proxy unless Express is told how
   // many hops to trust. Session records and IP rate limits depend on this;
@@ -137,8 +149,9 @@ async function bootstrap() {
       ? `localhost:${port}`
       : `${serverUrl}:${port}`;
   await app.listen(port);
-  console.log(`Application is Running at: http://${url}/api`);
-  console.log(`GraphQL is available at: http://${url}/api/graphql`);
+  const startup = new Logger('Bootstrap');
+  startup.log(`Application is Running at: http://${url}/api`);
+  startup.log(`GraphQL is available at: http://${url}/api/graphql`);
 
   if (module.hot) {
     module.hot.accept();

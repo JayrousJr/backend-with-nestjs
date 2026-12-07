@@ -88,23 +88,23 @@ export class AppConfigService {
       .map((o) => o.trim());
   }
 
-  get throttle() {
+  get rateLimit() {
     return {
-      ttl: this.config.get<number>('THROTTLE_TTL', 60000),
-      limit: this.config.get<number>('THROTTLE_LIMIT', 100),
-    };
-  }
-
-  get kafka() {
-    return {
-      brokers: this.config
-        .get<string>('KAFKA_BROKERS', 'localhost:9092')
-        .split(',')
-        .map((b) => b.trim()),
-      groupId: this.config.get<string>(
-        'KAFKA_GROUP_ID',
-        'nestjs-graphql-template',
-      ),
+      enabled: this.config.get<boolean>('RATE_LIMIT_ENABLED', true),
+      strict: {
+        limit: this.config.get<number>('RATE_LIMIT_STRICT_LIMIT', 5),
+        windowSeconds: this.config.get<number>(
+          'RATE_LIMIT_STRICT_WINDOW_SECONDS',
+          600,
+        ),
+      },
+      list: {
+        limit: this.config.get<number>('RATE_LIMIT_LIST_LIMIT', 60),
+        windowSeconds: this.config.get<number>(
+          'RATE_LIMIT_LIST_WINDOW_SECONDS',
+          60,
+        ),
+      },
     };
   }
 
@@ -149,8 +149,7 @@ export class AppConfigService {
       passkey: this.config.get<string>('MPESA_PASSKEY', ''),
       callbackUrl: this.config.get<string>('MPESA_CALLBACK_URL', ''),
       env: this.config.get<string>('MPESA_ENV', 'sandbox') as
-        | 'sandbox'
-        | 'production',
+        'sandbox' | 'production',
     };
   }
 
@@ -168,26 +167,10 @@ export class AppConfigService {
     };
   }
 
-  get africasTalking() {
-    return {
-      apiKey: this.config.get<string>('AFRICAS_TALKING_API_KEY', ''),
-      username: this.config.get<string>('AFRICAS_TALKING_USERNAME', ''),
-    };
-  }
-
-  get firebase() {
-    return {
-      projectId: this.config.get<string>('FCM_PROJECT_ID', ''),
-      privateKey: this.config.get<string>('FCM_PRIVATE_KEY', ''),
-      clientEmail: this.config.get<string>('FCM_CLIENT_EMAIL', ''),
-    };
-  }
-
   get storage() {
     return {
       driver: this.config.get<string>('STORAGE_DRIVER', 'local') as
-        | 'local'
-        | 's3',
+        'local' | 's3',
       region: this.config.get<string>('AWS_REGION', ''),
       accessKeyId: this.config.get<string>('AWS_ACCESS_KEY_ID', ''),
       secretAccessKey: this.config.get<string>('AWS_SECRET_ACCESS_KEY', ''),
@@ -196,8 +179,13 @@ export class AppConfigService {
     };
   }
 
-  get sentryDsn(): string {
-    return this.config.get<string>('SENTRY_DSN', '');
+  get sentry() {
+    return {
+      reportClientErrors: this.config.get<boolean>(
+        'SENTRY_REPORT_CLIENT_ERRORS',
+        false,
+      ),
+    };
   }
 
   get mail() {

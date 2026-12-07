@@ -32,6 +32,7 @@ import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { RateLimit } from '@common/rate-limit/rate-limit.decorator';
 
 const REFRESH_COOKIE = 'refresh_token';
 
@@ -87,6 +88,7 @@ export class AuthController {
   }
 
   @Public()
+  @RateLimit('strict', 'register')
   @Post('register')
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
@@ -157,6 +159,7 @@ export class AuthController {
   }
 
   @Public()
+  @RateLimit('strict', 'verify-email')
   @Post('verify-email')
   @HttpCode(HttpStatus.OK)
   async verifyEmail(@Body() dto: VerifyEmailDto) {
@@ -164,6 +167,7 @@ export class AuthController {
   }
 
   @Public()
+  @RateLimit('strict', 'resend-verification')
   @Post('resend-verification')
   @HttpCode(HttpStatus.NO_CONTENT)
   resendVerification(@Body() dto: ResendVerificationDto) {
@@ -171,6 +175,7 @@ export class AuthController {
   }
 
   @Public()
+  @RateLimit('strict', 'forgot-password')
   @Post('forgot-password')
   @HttpCode(HttpStatus.NO_CONTENT)
   forgotPassword(@Body() dto: ForgotPasswordDto) {
@@ -178,12 +183,14 @@ export class AuthController {
   }
 
   @Public()
+  @RateLimit('strict', 'reset-password')
   @Post('reset-password')
   @HttpCode(HttpStatus.NO_CONTENT)
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPassword(dto.token, dto.password);
   }
 
+  @RateLimit('strict', 'change-password')
   @Post('change-password')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth()
@@ -198,6 +205,7 @@ export class AuthController {
     );
   }
 
+  @RateLimit('list', 'sessions')
   @Get('sessions')
   @ApiBearerAuth()
   getSessions(@AuthUser() user: CurrentUserData) {
@@ -215,6 +223,7 @@ export class AuthController {
   }
 
   @Public()
+  @RateLimit('strict', 'login')
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
@@ -227,6 +236,7 @@ export class AuthController {
   }
 
   @Public()
+  @RateLimit('strict', 'refresh')
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(

@@ -9,6 +9,7 @@ import {
   createMessageResponse,
   IMessageMutationResponse,
 } from '@common/dto/mutation-response.type';
+import { RateLimit } from '@common/rate-limit/rate-limit.decorator';
 
 // 1. Instantiate your unique class type ONCE at the file level
 const ChangePasswordResponse = createMessageResponse('ChangePasswordResponse');
@@ -17,6 +18,7 @@ export class AuthResolver {
   constructor(private readonly authService: AuthService) {}
 
   @Public()
+  @RateLimit('strict', 'register')
   @Mutation(() => UserEntity)
   registerUser(
     @Args('registerUserInput') registerUserInput: RegisterUserInput,
@@ -25,12 +27,14 @@ export class AuthResolver {
   }
 
   @Public()
+  @RateLimit('strict', 'verify-email')
   @Mutation(() => UserEntity)
   verifyEmail(@Args('token') token: string) {
     return this.authService.verifyEmail(token);
   }
 
   @Public()
+  @RateLimit('strict', 'forgot-password')
   @Mutation(() => Boolean)
   async forgotPassword(@Args('email') email: string): Promise<boolean> {
     await this.authService.forgotPassword(email);
@@ -38,6 +42,7 @@ export class AuthResolver {
   }
 
   @Public()
+  @RateLimit('strict', 'reset-password')
   @Mutation(() => Boolean)
   async resetPassword(
     @Args('token') token: string,
@@ -48,12 +53,14 @@ export class AuthResolver {
   }
 
   @Public()
+  @RateLimit('strict', 'resend-verification')
   @Mutation(() => Boolean)
   async resendVerification(@Args('email') email: string): Promise<boolean> {
     await this.authService.resendVerification(email);
     return true;
   }
 
+  @RateLimit('strict', 'change-password')
   @Mutation(() => ChangePasswordResponse)
   async changePassword(
     @AuthUser() user: CurrentUser,
@@ -68,6 +75,7 @@ export class AuthResolver {
     return { message: 'success.UPDATE_PASSWORD' };
   }
 
+  @RateLimit('list', 'sessions')
   @Query(() => [SessionEntity])
   mySessions(@AuthUser() user: CurrentUser) {
     return this.authService.getSessions(user.id);

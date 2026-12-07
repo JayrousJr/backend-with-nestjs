@@ -12,6 +12,8 @@ import { GraphQLError } from 'graphql';
 import { ValidationError } from 'class-validator';
 import { I18nContext, I18nService, I18nValidationException } from 'nestjs-i18n';
 import { CurrentUser, RequestContext } from '../context/request-context';
+import { reportError } from '../../observability/report-error';
+import { requestIdOf, withRequestId } from './request-id';
 
 const HTTP_STATUS_TO_GQL_CODE: Record<number, string> = {
   400: 'BAD_USER_INPUT',
@@ -37,10 +39,13 @@ export class GqlHttpExceptionFilter implements ExceptionFilter {
     if (host.getType<'http' | 'graphql'>() === 'graphql') {
       const req = GqlArgumentsHost.create(host).getContext<{ req: Request }>()
         .req;
-      return this.toGraphQLError(exception, req);
+      reportError(exception, status, req);
+      return withRequestId(this.toGraphQLError(exception, req), req);
     }
 
     const req = host.switchToHttp().getRequest<Request>();
+    reportError(exception, status, req);
+    const requestId = requestIdOf(req);
     const response = host.switchToHttp().getResponse<Response>();
 
     if (exception instanceof I18nValidationException) {
@@ -49,6 +54,7 @@ export class GqlHttpExceptionFilter implements ExceptionFilter {
         message: this.t('validation.failed', req),
         error: 'Bad Request',
         errors: this.fieldErrors(exception.errors, this.getLang(req)),
+        requestId,
       });
       return;
     }
@@ -62,7 +68,9 @@ export class GqlHttpExceptionFilter implements ExceptionFilter {
         };
 
     if (typeof body === 'string') {
-      response.status(status).json({ statusCode: status, message: body });
+      response
+        .status(status)
+        .json({ statusCode: status, message: body, requestId });
     } else {
       const rawMessage = body.message;
       const message =
@@ -71,7 +79,7 @@ export class GqlHttpExceptionFilter implements ExceptionFilter {
           : rawMessage;
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { args: _a, ...rest } = body;
-      response.status(status).json({ ...rest, message });
+      response.status(status).json({ ...rest, message, requestId });
     }
   }
 

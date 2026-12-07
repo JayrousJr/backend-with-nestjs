@@ -30,5 +30,6 @@
   "file_required": "A file is required",
   "invalid_slug": "Invalid slug",
   "self_redirect": "A redirect cannot point back to its own path ({path}); choose a different toPath.",
-  "campaign_invalid_status": "Cannot {action} a campaign that is {status}; it must be {allowed}."
+  "campaign_invalid_status": "Cannot {action} a campaign that is {status}; it must be {allowed}.",
+  "rate_limited": "Too many requests. Try again in {seconds} seconds."
 }

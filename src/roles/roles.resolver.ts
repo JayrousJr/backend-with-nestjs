@@ -9,6 +9,7 @@ import { RolesService } from './roles.service';
 import { CreateRoleInput, UpdateRoleInput } from './dto/role.types';
 import { RoleFilterInput, RoleOrderInput } from './dto/role.filters';
 import { RoleListResponse, RoleMutationResponse } from './dto/role.responses';
+import { RateLimit } from '@common/rate-limit/rate-limit.decorator';
 
 const DeleteRoleResponse = createMessageResponse('DeleteRoleResponse');
 
@@ -17,6 +18,7 @@ export class RolesResolver {
   constructor(private readonly rolesService: RolesService) {}
 
   @RequirePermission(PERMISSIONS.ROLES.READ)
+  @RateLimit('list')
   @Query(() => RoleListResponse, { name: 'getRoles' })
   getRoles(
     @Args('pagination', { type: () => PaginationInput, nullable: true })

@@ -12,6 +12,7 @@ import {
   PageViewFilterInput,
   VisitorStatFilterInput,
 } from './dto/visitor.filters';
+import { RateLimit } from '@common/rate-limit/rate-limit.decorator';
 
 @Resolver()
 export class VisitorsResolver {
@@ -39,6 +40,7 @@ export class VisitorsResolver {
   }
 
   @RequirePermission(PERMISSIONS.ANALYTICS.READ)
+  @RateLimit('list')
   @Query(() => PageViewListResponse, { name: 'getPageViews' })
   getPageViews(
     @Args('pagination', { type: () => PaginationInput, nullable: true })
@@ -50,6 +52,7 @@ export class VisitorsResolver {
   }
 
   @RequirePermission(PERMISSIONS.ANALYTICS.READ)
+  @RateLimit('list')
   @Query(() => VisitorStatListResponse, { name: 'getVisitorStats' })
   getVisitorStats(
     @Args('pagination', { type: () => PaginationInput, nullable: true })

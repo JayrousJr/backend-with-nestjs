@@ -15,6 +15,13 @@ export class RequestContextInterceptor implements NestInterceptor {
     const user = request.user as CurrentUser | undefined;
     const requestId = request.headers['x-request-id'] as string | undefined;
 
+    // The request-logging middleware opened the context; now the user is known.
+    const store = RequestContext.get();
+    if (store && store.requestId === requestId) {
+      store.user = user;
+      return next.handle();
+    }
+
     return new Observable((observer) => {
       RequestContext.run({ user, requestId }, () => {
         next.handle().subscribe(observer);

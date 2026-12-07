@@ -22,6 +22,7 @@ import {
   CampaignOrderInput,
 } from './dto/campaign.filters';
 import { CampaignRecipientFilterInput } from './dto/campaign-recipient.filter';
+import { RateLimit } from '@common/rate-limit/rate-limit.decorator';
 
 const DeleteCampaignResponse = createMessageResponse('DeleteCampaignResponse');
 
@@ -30,6 +31,7 @@ export class CampaignsResolver {
   constructor(private readonly campaignsService: CampaignsService) {}
 
   @RequirePermission(PERMISSIONS.CAMPAIGNS.READ)
+  @RateLimit('list')
   @Query(() => CampaignListResponse, { name: 'getCampaigns' })
   getCampaigns(
     @Args('pagination', { type: () => PaginationInput, nullable: true })
@@ -49,6 +51,7 @@ export class CampaignsResolver {
   }
 
   @RequirePermission(PERMISSIONS.CAMPAIGNS.READ)
+  @RateLimit('list')
   @Query(() => CampaignRecipientListResponse, { name: 'getCampaignRecipients' })
   getCampaignRecipients(
     @Args('campaignUniqueId', { type: () => String }) campaignUniqueId: string,

@@ -10,6 +10,7 @@ import { PostEntity } from './entities/post.entity';
 import { PostListResponse, PostMutationResponse } from './dto/post.responses';
 import { PostFilterInput } from './dto/post.filter';
 import { CreatePostInput, UpdatePostInput } from './dto/post.types';
+import { RateLimit } from '@common/rate-limit/rate-limit.decorator';
 
 const DeletePostResponse = createMessageResponse('DeletePostResponse');
 
@@ -19,6 +20,7 @@ export class ContentResolver {
 
   /** Public reads — the indexable surface of the app. */
   @Public()
+  @RateLimit('list')
   @Query(() => PostListResponse, { name: 'getPublishedPosts' })
   getPublishedPosts(
     @Args('locale', { type: () => String, nullable: true }) locale?: string,
@@ -38,6 +40,7 @@ export class ContentResolver {
   }
 
   @RequirePermission(PERMISSIONS.CONTENT.READ)
+  @RateLimit('list')
   @Query(() => PostListResponse, { name: 'getPosts' })
   getPosts(
     @Args('filter', { type: () => PostFilterInput, nullable: true })

@@ -5,12 +5,14 @@ import { StorageService } from './storage.service';
 import { FileEntity } from './entities/file.entity';
 import { FileListResponse } from './dto/file.responses';
 import { FileFilterInput, FileOrderInput } from './dto/file-filter';
+import { RateLimit } from '@common/rate-limit/rate-limit.decorator';
 
 @Resolver(() => FileEntity)
 export class StorageResolver {
   constructor(private readonly storageService: StorageService) {}
 
   @RequirePermission(PERMISSIONS.FILES.READ)
+  @RateLimit('list')
   @Query(() => FileListResponse, { name: 'getFiles' })
   getFiles(
     @Args('pagination', { type: () => PaginationInput, nullable: true })

@@ -42,11 +42,24 @@ export const envValidationSchema = Joi.object({
   GOOGLE_CALLBACK_URL: Joi.string().default(
     'http://localhost:3005/api/auth/google/callback',
   ),
-  THROTTLE_TTL: Joi.number().default(60000),
-  THROTTLE_LIMIT: Joi.number().default(100),
+  // Strict: sign-in and account-recovery endpoints, counted per IP and per
+  // account. List: listing queries, per user (per IP when signed out).
+  RATE_LIMIT_ENABLED: Joi.boolean().default(true),
+  RATE_LIMIT_STRICT_LIMIT: Joi.number().integer().min(1).default(5),
+  RATE_LIMIT_STRICT_WINDOW_SECONDS: Joi.number().integer().min(1).default(600),
+  RATE_LIMIT_LIST_LIMIT: Joi.number().integer().min(1).default(60),
+  RATE_LIMIT_LIST_WINDOW_SECONDS: Joi.number().integer().min(1).default(60),
 
-  KAFKA_BROKERS: Joi.string().default('localhost:9092'),
-  KAFKA_GROUP_ID: Joi.string().default('nestjs-graphql-template'),
+  // Unset level means debug in development, log otherwise; unset format means
+  // pretty in development, json otherwise.
+  LOG_LEVEL: Joi.string()
+    .valid('fatal', 'error', 'warn', 'log', 'debug', 'verbose')
+    .optional(),
+  LOG_FORMAT: Joi.string().valid('json', 'pretty').optional(),
+  // Also write JSON lines to daily files: logs/app.log becomes
+  // logs/app-2026-12-06.log. Leave empty to log to stdout only.
+  LOG_FILE: Joi.string().optional().allow(''),
+  LOG_FILE_RETENTION_DAYS: Joi.number().integer().min(1).default(14),
 
   ENABLE_MULTI_TENANCY: Joi.boolean().default(false),
   // Unset means "enabled outside production" — see AppConfigService.
@@ -76,13 +89,6 @@ export const envValidationSchema = Joi.object({
   RESEND_API_KEY: Joi.string().optional().allow(''),
   MAIL_FROM: Joi.string().optional().allow(''),
 
-  AFRICAS_TALKING_API_KEY: Joi.string().optional().allow(''),
-  AFRICAS_TALKING_USERNAME: Joi.string().optional().allow(''),
-
-  FCM_PROJECT_ID: Joi.string().optional().allow(''),
-  FCM_PRIVATE_KEY: Joi.string().optional().allow(''),
-  FCM_CLIENT_EMAIL: Joi.string().optional().allow(''),
-
   STORAGE_DRIVER: Joi.string().valid('local', 's3').default('local'),
   AWS_REGION: Joi.string().optional().allow(''),
   AWS_ACCESS_KEY_ID: Joi.string().optional().allow(''),
@@ -90,5 +96,13 @@ export const envValidationSchema = Joi.object({
   AWS_S3_BUCKET: Joi.string().optional().allow(''),
   AWS_S3_ENDPOINT: Joi.string().optional().allow(''),
 
+  // Errors and traces go to Sentry or a Sentry-compatible server such as
+  // GlitchTip. Empty DSN disables reporting.
   SENTRY_DSN: Joi.string().optional().allow(''),
+  SENTRY_ENVIRONMENT: Joi.string().optional().allow(''),
+  SENTRY_RELEASE: Joi.string().optional().allow(''),
+  // Share of requests traced; unset means 1 in development, 0.1 otherwise.
+  SENTRY_TRACES_SAMPLE_RATE: Joi.number().min(0).max(1).optional(),
+  // 5xx and unexpected errors are always reported; this adds 4xx ones.
+  SENTRY_REPORT_CLIENT_ERRORS: Joi.boolean().default(false),
 });

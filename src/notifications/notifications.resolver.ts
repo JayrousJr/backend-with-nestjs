@@ -9,6 +9,7 @@ import {
   NotificationMutationResponse,
 } from './dto/notification.responses';
 import { NotificationFilterInput } from './dto/notification.filter';
+import { RateLimit } from '@common/rate-limit/rate-limit.decorator';
 
 /**
  * All operations are scoped to the current user — there is no admin
@@ -18,6 +19,7 @@ import { NotificationFilterInput } from './dto/notification.filter';
 export class NotificationsResolver {
   constructor(private readonly notificationsService: NotificationsService) {}
 
+  @RateLimit('list')
   @Query(() => NotificationListResponse, { name: 'getMyNotifications' })
   getMyNotifications(
     @Args('pagination', { type: () => PaginationInput, nullable: true })

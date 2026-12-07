@@ -12,6 +12,8 @@ import { Request, Response } from 'express';
 import { GraphQLError } from 'graphql';
 import { I18nContext, I18nService } from 'nestjs-i18n';
 import { CurrentUser, RequestContext } from '../context/request-context';
+import { reportError } from '../../observability/report-error';
+import { requestIdOf, withRequestId } from './request-id';
 
 interface PrismaErrorResolution {
   status: number;
@@ -67,20 +69,32 @@ export class PrismaExceptionFilter implements ExceptionFilter {
 
     const resolved = mapped ?? FALLBACK;
 
-    let req: Request | undefined;
     if (host.getType<'http' | 'graphql'>() === 'graphql') {
-      req = GqlArgumentsHost.create(host).getContext<{ req: Request }>().req;
+      const req = GqlArgumentsHost.create(host).getContext<{ req: Request }>()
+        .req;
+      reportError(exception, resolved.status, req);
       const message = this.t(resolved.i18nKey, req);
-      return new GraphQLError(message, {
-        extensions: { code: resolved.code, status: resolved.status, message },
-      });
+      return withRequestId(
+        new GraphQLError(message, {
+          extensions: { code: resolved.code, status: resolved.status, message },
+        }),
+        req,
+      );
     }
 
-    const message = this.t(resolved.i18nKey);
-    const response = host.switchToHttp().getResponse<Response>();
-    response
+    const req = host.switchToHttp().getRequest<Request>();
+    reportError(exception, resolved.status, req);
+    const message = this.t(resolved.i18nKey, req);
+    host
+      .switchToHttp()
+      .getResponse<Response>()
       .status(resolved.status)
-      .json({ statusCode: resolved.status, message });
+      .json({
+        statusCode: resolved.status,
+        message,
+        code: resolved.code,
+        requestId: requestIdOf(req),
+      });
   }
 
   private t(key: string, req?: Request): string {
