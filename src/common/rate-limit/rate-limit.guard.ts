@@ -128,6 +128,10 @@ export class RateLimitGuard implements CanActivate {
         ? [{ key: `${base}:user:${user.uniqueId}`, scope: 'user' }]
         : [{ key: `${base}:ip:${ip}`, scope: 'ip' }];
     }
+    // A refresh token can't be guessed, so this only stops floods.
+    if (rule.tier === 'refresh') {
+      return [{ key: `${base}:ip:${ip}`, scope: 'ip' }];
+    }
 
     const input =
       context.getType<'http' | 'graphql'>() === 'graphql'

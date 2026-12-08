@@ -236,7 +236,7 @@ export class AuthController {
   }
 
   @Public()
-  @RateLimit('strict', 'refresh')
+  @RateLimit('refresh', 'refresh')
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(

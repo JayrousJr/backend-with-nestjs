@@ -102,6 +102,13 @@ export class AppConfigService {
           600,
         ),
       },
+      refresh: {
+        limit: this.config.get<number>('RATE_LIMIT_REFRESH_LIMIT', 60),
+        windowSeconds: this.config.get<number>(
+          'RATE_LIMIT_REFRESH_WINDOW_SECONDS',
+          600,
+        ),
+      },
       list: {
         limit: this.config.get<number>('RATE_LIMIT_LIST_LIMIT', 60),
         windowSeconds: this.config.get<number>(

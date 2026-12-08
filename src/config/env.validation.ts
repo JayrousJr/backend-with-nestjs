@@ -53,6 +53,8 @@ export const envValidationSchema = Joi.object({
   RATE_LIMIT_ENABLED: Joi.boolean().default(true),
   RATE_LIMIT_STRICT_LIMIT: Joi.number().integer().min(1).default(5),
   RATE_LIMIT_STRICT_WINDOW_SECONDS: Joi.number().integer().min(1).default(600),
+  RATE_LIMIT_REFRESH_LIMIT: Joi.number().integer().min(1).default(60),
+  RATE_LIMIT_REFRESH_WINDOW_SECONDS: Joi.number().integer().min(1).default(600),
   RATE_LIMIT_LIST_LIMIT: Joi.number().integer().min(1).default(60),
   RATE_LIMIT_LIST_WINDOW_SECONDS: Joi.number().integer().min(1).default(60),
 
